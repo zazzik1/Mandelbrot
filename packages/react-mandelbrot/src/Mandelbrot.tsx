@@ -32,7 +32,7 @@ type Props = {
      * Default: true.
      */
     mouseWheelEnabled?: boolean;
-
+    onMouseMove?: ({ cRe, cIm, x, y }: { cRe: number; cIm: number; x: number; y: number }) => void;
     kind?: 'mandelbrot' | 'julia';
     /** Used only if `kind`=`"julia"`. c = cRe + (cIm * i) */
     cRe?: number;
@@ -58,6 +58,7 @@ const Mandelbrot = forwardRef<MandelbrotRef, Props>(
             mouseClickEnabled = true,
             mouseWheelEnabled = true,
             onPositionChange,
+            onMouseMove,
             kind = 'mandelbrot',
             cIm = 0,
             cRe = 0,
@@ -139,21 +140,42 @@ const Mandelbrot = forwardRef<MandelbrotRef, Props>(
             const canvas = canvasRef.current;
             if (canvas) {
                 const onContextMenu = (e: MouseEvent) => e.preventDefault();
+                const mouseMoveHandler = (e: MouseEvent) => {
+                    onMouseMove?.({
+                        cRe: position.x1 + (position.x2 - position.x1) * (e.clientX / canvas.width),
+                        cIm:
+                            position.y1 + (position.y2 - position.y1) * (e.clientY / canvas.height),
+                        x: e.clientX,
+                        y: e.clientY,
+                    });
+                };
 
                 if (mouseClickEnabled) {
                     canvas.addEventListener('mousedown', mouseDownHandler);
                     canvas.addEventListener('contextmenu', onContextMenu);
                 }
                 if (mouseWheelEnabled) canvas.addEventListener('wheel', mouseWheelHandler);
+                if (onMouseMove) canvas.addEventListener('mousemove', mouseMoveHandler);
                 return () => {
                     if (mouseClickEnabled) {
                         canvas.removeEventListener('mousedown', mouseDownHandler);
                         canvas.removeEventListener('contextmenu', onContextMenu);
                     }
                     if (mouseWheelEnabled) canvas.removeEventListener('wheel', mouseWheelHandler);
+                    if (onMouseMove) canvas.removeEventListener('mousemove', mouseMoveHandler);
                 };
             }
-        }, [mouseWheelEnabled, mouseClickEnabled, mouseDownHandler, mouseWheelHandler]);
+        }, [
+            mouseWheelEnabled,
+            mouseClickEnabled,
+            mouseDownHandler,
+            mouseWheelHandler,
+            onMouseMove,
+            position.x1,
+            position.x2,
+            position.y1,
+            position.y2,
+        ]);
         useEffect(() => {
             if (mandelBrotRef.current) {
                 const mandelbrot = mandelBrotRef.current;
