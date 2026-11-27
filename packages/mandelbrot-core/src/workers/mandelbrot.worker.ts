@@ -78,11 +78,29 @@ class MandelbrotWorker {
         ctx.postMessage({ type: 'finish' });
         this.stop();
     }
+    protected drawPointOnLine(
+        line: ImageData,
+        x: number,
+        diverge: number,
+        colorOffset: number,
+    ): void {
+        if (!this.data.isRunning) return;
+        let c: IRGB;
+        if (!diverge) {
+            c = this.data.task.convergedColor; // point belongs to the set
+        } else {
+            const color = (diverge + colorOffset) % this.data.rgb.length;
+            c = this.data.rgb[color]; // colors outer points
+        }
+        line.data[x] = c[0];
+        line.data[x + 1] = c[1];
+        line.data[x + 2] = c[2];
+        line.data[x + 3] = 255; // alpha
+    }
     protected calculateLine(y: number): ImageData {
         if (!this.data.isRunning) throw new NotRunningError();
         const { x1, y1, da, db, width, colorOffset, precision } = this.data.task;
         const line = new ImageData(width, 1);
-        let c: IRGB;
 
         // high precision:
         if (precision === Precision.High) {
@@ -93,16 +111,7 @@ class MandelbrotWorker {
                     da2.multiply(new Decimal(x1).add(new Decimal(x))),
                     b,
                 );
-                if (!diverge) {
-                    c = this.data.task.convergedColor; // point belongs to the set
-                } else {
-                    const color = (diverge + colorOffset) % this.data.rgb.length;
-                    c = this.data.rgb[color]; // colors outer points
-                }
-                line.data[x] = c[0];
-                line.data[x + 1] = c[1];
-                line.data[x + 2] = c[2];
-                line.data[x + 3] = 255; // alpha
+                this.drawPointOnLine(line, x, diverge, colorOffset);
             }
             return line;
         }
@@ -112,16 +121,7 @@ class MandelbrotWorker {
         const b = y1 + y * db;
         for (let x = 0; x < width * 4; x += 4) {
             const diverge = this.strategy!.calculate(x1 + x * da2, b);
-            if (!diverge) {
-                c = this.data.task.convergedColor; // point belongs to the set
-            } else {
-                const color = (diverge + colorOffset) % this.data.rgb.length;
-                c = this.data.rgb[color]; // colors outer points
-            }
-            line.data[x] = c[0];
-            line.data[x + 1] = c[1];
-            line.data[x + 2] = c[2];
-            line.data[x + 3] = 255; // alpha
+            this.drawPointOnLine(line, x, diverge, colorOffset);
         }
         return line;
     }
