@@ -127,8 +127,8 @@ export default class Mandelbrot {
     } {
         const { width, height } = this.canvas;
         return {
-            da: new Decimal(x2).substract(new Decimal(x1)).divide(new Decimal(width)).toString(),
-            db: new Decimal(y2).substract(new Decimal(y1)).divide(new Decimal(height)).toString(),
+            da: new Decimal(x2).substract(x1).divide(width).toString(),
+            db: new Decimal(y2).substract(y1).divide(height).toString(),
         };
     }
 

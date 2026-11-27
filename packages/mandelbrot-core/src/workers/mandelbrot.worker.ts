@@ -104,13 +104,10 @@ class MandelbrotWorker {
 
         // high precision:
         if (precision === Precision.High) {
-            const da2 = new Decimal(da).divide(new Decimal(4));
-            const b = new Decimal(db).multiply(new Decimal(y1).add(new Decimal(y)));
+            const da2 = new Decimal(da).divide(4);
+            const b = new Decimal(db).multiply(new Decimal(y1).add(y));
             for (let x = 0; x < width * 4; x += 4) {
-                const diverge = this.strategy!.calculate(
-                    da2.multiply(new Decimal(x1).add(new Decimal(x))),
-                    b,
-                );
+                const diverge = this.strategy!.calculate(da2.multiply(new Decimal(x1).add(x)), b);
                 this.drawPointOnLine(line, x, diverge, colorOffset);
             }
             return line;

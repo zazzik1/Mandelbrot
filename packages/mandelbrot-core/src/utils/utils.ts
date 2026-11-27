@@ -39,7 +39,7 @@ export function isInSetHighPrecision(a: Decimal, b: Decimal, iterations: number)
         const aa2 = aa.multiply(aa);
         const bb2 = bb.multiply(bb);
 
-        if (aa2.add(bb2).isGreaterThan(new Decimal(4))) return i; // (sqrt > 2) diverges
+        if (aa2.add(bb2).isGreaterThan(4)) return i; // (sqrt > 2) diverges
         const at = aa2.substract(bb2).add(a);
         bb = new Decimal(2).multiply(aa).multiply(bb).add(b);
         aa = at;
@@ -96,7 +96,7 @@ export function isInSetJuliaHighPrecision(
         const aa2 = aa.multiply(aa);
         const bb2 = bb.multiply(bb);
 
-        if (aa2.add(bb2).isGreaterThan(new Decimal(4))) return i; // (sqrt > 2) diverges
+        if (aa2.add(bb2).isGreaterThan(4)) return i; // (sqrt > 2) diverges
         const at = aa2.substract(bb2).add(cRe);
         bb = new Decimal(2).multiply(aa).multiply(bb).add(cIm);
         aa = at;
