@@ -5,12 +5,16 @@ import {
     IRGB,
     MandelbrotMessageData,
     MandelbrotWorkerMessageData,
+    Precision,
     WorkerData,
 } from '~/types';
+import { Decimal } from '~/utils/math/decimal';
 import {
     BaseFractalWorkerStrategy,
+    HighPrecisionJuliaSetWorkerStrategy,
+    HighPrecisionMandelbrotSetWorkerStrategy,
     JuliaSetWorkerStrategy,
-    MendelbrotSetWorkerStrategy,
+    MandelbrotSetWorkerStrategy,
 } from '~/utils/utils';
 
 class MandelbrotWorker {
@@ -18,19 +22,31 @@ class MandelbrotWorker {
     protected data: WorkerData = {
         isRunning: false,
     };
-    protected strategy?: BaseFractalWorkerStrategy;
+    protected strategy?: BaseFractalWorkerStrategy<unknown>;
     public run(details: CalculateActionPayload): void {
         if (this.data.isRunning) return;
         switch (details.task.kind) {
             case FractalKind.Julia: {
-                const { iterations, cRe, cIm } = details.task;
-                this.strategy = new JuliaSetWorkerStrategy(iterations, cRe, cIm);
+                const { iterations, cRe, cIm, precision } = details.task;
+                if (precision === Precision.High) {
+                    this.strategy = new HighPrecisionJuliaSetWorkerStrategy(
+                        iterations,
+                        new Decimal(cRe),
+                        new Decimal(cIm),
+                    );
+                } else {
+                    this.strategy = new JuliaSetWorkerStrategy(iterations, cRe, cIm);
+                }
                 break;
             }
             case FractalKind.Mandelbrot:
             default: {
-                const { iterations } = details.task;
-                this.strategy = new MendelbrotSetWorkerStrategy(iterations);
+                const { iterations, precision } = details.task;
+                if (precision === Precision.High) {
+                    this.strategy = new HighPrecisionMandelbrotSetWorkerStrategy(iterations);
+                } else {
+                    this.strategy = new MandelbrotSetWorkerStrategy(iterations);
+                }
                 break;
             }
         }
@@ -64,9 +80,34 @@ class MandelbrotWorker {
     }
     protected calculateLine(y: number): ImageData {
         if (!this.data.isRunning) throw new NotRunningError();
-        const { x1, y1, da, db, width, colorOffset } = this.data.task;
+        const { x1, y1, da, db, width, colorOffset, precision } = this.data.task;
         const line = new ImageData(width, 1);
         let c: IRGB;
+
+        // high precision:
+        if (precision === Precision.High) {
+            const da2 = new Decimal(da).divide(new Decimal(4));
+            const b = new Decimal(db).multiply(new Decimal(y1).add(new Decimal(y)));
+            for (let x = 0; x < width * 4; x += 4) {
+                const diverge = this.strategy!.calculate(
+                    da2.multiply(new Decimal(x1).add(new Decimal(x))),
+                    b,
+                );
+                if (!diverge) {
+                    c = this.data.task.convergedColor; // point belongs to the set
+                } else {
+                    const color = (diverge + colorOffset) % this.data.rgb.length;
+                    c = this.data.rgb[color]; // colors outer points
+                }
+                line.data[x] = c[0];
+                line.data[x + 1] = c[1];
+                line.data[x + 2] = c[2];
+                line.data[x + 3] = 255; // alpha
+            }
+            return line;
+        }
+
+        // regular precision:
         const da2 = da / 4;
         const b = y1 + y * db;
         for (let x = 0; x < width * 4; x += 4) {

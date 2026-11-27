@@ -1,4 +1,5 @@
 import { IRGB } from '~/types';
+import { Decimal } from './math/decimal';
 
 /**
  * Approximates membership of the Mandelbrot set for c = a + bi
@@ -26,6 +27,21 @@ export function isInSet(a: number, b: number, iterations: number): number {
         if (aa2 + bb2 > 4) return i; // (sqrt > 2) diverges
         const at = aa2 - bb2 + a;
         bb = 2 * aa * bb + b;
+        aa = at;
+    }
+    return 0;
+}
+
+export function isInSetHighPrecision(a: Decimal, b: Decimal, iterations: number): number {
+    let aa = new Decimal(0),
+        bb = new Decimal(0);
+    for (let i = 1; i <= iterations; i++) {
+        const aa2 = aa.multiply(aa);
+        const bb2 = bb.multiply(bb);
+
+        if (aa2.add(bb2).isGreaterThan(new Decimal(4))) return i; // (sqrt > 2) diverges
+        const at = aa2.substract(bb2).add(a);
+        bb = new Decimal(2).multiply(aa).multiply(bb).add(b);
         aa = at;
     }
     return 0;
@@ -67,6 +83,27 @@ export function isInSetJulia(
     return 0;
 }
 
+export function isInSetJuliaHighPrecision(
+    a: Decimal,
+    b: Decimal,
+    cRe: Decimal,
+    cIm: Decimal,
+    iterations: number,
+): number {
+    let aa = a,
+        bb = b;
+    for (let i = 1; i <= iterations; i++) {
+        const aa2 = aa.multiply(aa);
+        const bb2 = bb.multiply(bb);
+
+        if (aa2.add(bb2).isGreaterThan(new Decimal(4))) return i; // (sqrt > 2) diverges
+        const at = aa2.substract(bb2).add(cRe);
+        bb = new Decimal(2).multiply(aa).multiply(bb).add(cIm);
+        aa = at;
+    }
+    return 0;
+}
+
 /** Converts color with format of #123456 to rgb. */
 export function hexColorToRGB(color: string): IRGB {
     const r = parseInt(color.substring(1, 3), 16);
@@ -75,19 +112,19 @@ export function hexColorToRGB(color: string): IRGB {
     return [r, g, b];
 }
 
-export abstract class BaseFractalWorkerStrategy {
+export abstract class BaseFractalWorkerStrategy<T> {
     iterations: number;
     constructor(iterations: number) {
         this.iterations = iterations;
     }
-    abstract calculate(a: number, b: number): number;
+    abstract calculate(a: T, b: T): number;
 }
-export class MendelbrotSetWorkerStrategy extends BaseFractalWorkerStrategy {
+export class MandelbrotSetWorkerStrategy extends BaseFractalWorkerStrategy<number> {
     calculate(a: number, b: number): number {
         return isInSet(a, b, this.iterations);
     }
 }
-export class JuliaSetWorkerStrategy extends BaseFractalWorkerStrategy {
+export class JuliaSetWorkerStrategy extends BaseFractalWorkerStrategy<number> {
     cRe: number;
     cIm: number;
     constructor(iterations: number, cRe: number, cIm: number) {
@@ -97,5 +134,22 @@ export class JuliaSetWorkerStrategy extends BaseFractalWorkerStrategy {
     }
     calculate(a: number, b: number): number {
         return isInSetJulia(a, b, this.cRe, this.cIm, this.iterations);
+    }
+}
+export class HighPrecisionMandelbrotSetWorkerStrategy extends BaseFractalWorkerStrategy<Decimal> {
+    calculate(a: Decimal, b: Decimal): number {
+        return isInSetHighPrecision(a, b, this.iterations);
+    }
+}
+export class HighPrecisionJuliaSetWorkerStrategy extends BaseFractalWorkerStrategy<Decimal> {
+    cRe: Decimal;
+    cIm: Decimal;
+    constructor(iterations: number, cRe: Decimal, cIm: Decimal) {
+        super(iterations);
+        this.cRe = cRe;
+        this.cIm = cIm;
+    }
+    calculate(a: Decimal, b: Decimal): number {
+        return isInSetJuliaHighPrecision(a, b, this.cRe, this.cIm, this.iterations);
     }
 }

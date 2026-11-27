@@ -3,6 +3,10 @@ export enum FractalKind {
     Julia = 'julia',
 }
 
+export enum Precision {
+    Regular = 'regular',
+    High = 'high',
+}
 export interface TaskBase {
     width: number;
     height: number;
@@ -11,8 +15,9 @@ export interface TaskBase {
     convergedColor: IRGB;
 }
 
-export interface MandelbrotTask extends TaskBase {
+interface RegularPrecisionMandelbrotTask extends TaskBase {
     kind: FractalKind.Mandelbrot;
+    precision: Precision.Regular;
     x1: number;
     y1: number;
     x2: number;
@@ -20,9 +25,20 @@ export interface MandelbrotTask extends TaskBase {
     da: number;
     db: number;
 }
+interface HighPrecisionMandelbrotTask extends TaskBase {
+    kind: FractalKind.Mandelbrot;
+    precision: Precision.High;
+    x1: string;
+    y1: string;
+    x2: string;
+    y2: string;
+    da: string;
+    db: string;
+}
 
-export interface JuliaTask extends TaskBase {
+interface RegularPrecisionJuliaTask extends TaskBase {
     kind: FractalKind.Julia;
+    precision: Precision.Regular;
     x1: number;
     y1: number;
     x2: number;
@@ -32,7 +48,21 @@ export interface JuliaTask extends TaskBase {
     da: number;
     db: number;
 }
+interface HighPrecisionJuliaTask extends TaskBase {
+    kind: FractalKind.Julia;
+    precision: Precision.High;
+    x1: string;
+    y1: string;
+    x2: string;
+    y2: string;
+    cRe: string;
+    cIm: string;
+    da: string;
+    db: string;
+}
 
+export type MandelbrotTask = RegularPrecisionMandelbrotTask | HighPrecisionMandelbrotTask;
+export type JuliaTask = RegularPrecisionJuliaTask | HighPrecisionJuliaTask;
 export type Task = MandelbrotTask | JuliaTask;
 
 export type IRGB = [number, number, number];

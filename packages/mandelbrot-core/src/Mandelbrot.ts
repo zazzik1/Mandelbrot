@@ -14,10 +14,12 @@ import {
     Task,
     JuliaTask,
     MandelbrotTask,
+    Precision,
 } from '~/types';
 import { hexColorToRGB } from '~/utils/utils';
 import { DrawAbortedError } from './errors';
 import { BaseDrawingOrderStrategy, UniformDrawingOrderStrategy } from './utils/strategies';
+import { Decimal } from './utils/math/decimal';
 
 export default class Mandelbrot {
     protected canvas: HTMLCanvasElement;
@@ -109,6 +111,27 @@ export default class Mandelbrot {
         };
     }
 
+    protected getDaDbHighPrecision({
+        x1,
+        x2,
+        y1,
+        y2,
+    }: {
+        x1: string;
+        y1: string;
+        x2: string;
+        y2: string;
+    }): {
+        da: string;
+        db: string;
+    } {
+        const { width, height } = this.canvas;
+        return {
+            da: new Decimal(x2).substract(new Decimal(x1)).divide(new Decimal(width)).toString(),
+            db: new Decimal(y2).substract(new Decimal(y1)).divide(new Decimal(height)).toString(),
+        };
+    }
+
     protected getTaskBase(): TaskBase {
         const { width, height } = this.canvas;
         return {
@@ -123,7 +146,35 @@ export default class Mandelbrot {
     /**
      * Draws the Mandelbrot fractal on the canvas.
      */
-    public draw(x1: number, y1: number, x2: number, y2: number): Promise<void> {
+    public draw(
+        x1: number | string,
+        y1: number | string,
+        x2: number | string,
+        y2: number | string,
+    ): Promise<void> {
+        if (
+            typeof x1 === 'string' ||
+            typeof y1 === 'string' ||
+            typeof x2 === 'string' ||
+            typeof y2 === 'string'
+        ) {
+            return this._draw<MandelbrotTask>({
+                ...this.getTaskBase(),
+                ...this.getDaDbHighPrecision({
+                    x1: x1.toString(),
+                    x2: x2.toString(),
+                    y1: y1.toString(),
+                    y2: y2.toString(),
+                }),
+                x1: x1.toString(),
+                y1: y1.toString(),
+                x2: x2.toString(),
+                y2: y2.toString(),
+                kind: FractalKind.Mandelbrot,
+                precision: Precision.High,
+            });
+        }
+
         return this._draw<MandelbrotTask>({
             ...this.getTaskBase(),
             ...this.getDaDb({ x1, x2, y1, y2 }),
@@ -132,26 +183,71 @@ export default class Mandelbrot {
             x2: x2,
             y2: y2,
             kind: FractalKind.Mandelbrot,
+            precision: Precision.Regular,
         });
     }
 
     /**
      * Draws the Julia fractal on the canvas.
      */
-    public drawJulia(params: {
-        x1: number;
-        y1: number;
-        x2: number;
-        y2: number;
-        cRe: number;
-        cIm: number;
-    }): Promise<void> {
-        const { x1, x2, y1, y2 } = params;
+    public drawJulia(
+        params:
+            | {
+                  x1: number;
+                  y1: number;
+                  x2: number;
+                  y2: number;
+                  cRe: number;
+                  cIm: number;
+              }
+            | {
+                  x1: string;
+                  y1: string;
+                  x2: string;
+                  y2: string;
+                  cRe: string;
+                  cIm: string;
+              },
+    ): Promise<void> {
+        const { x1, x2, y1, y2, cRe, cIm } = params;
+        if (
+            typeof x1 === 'string' ||
+            typeof y1 === 'string' ||
+            typeof x2 === 'string' ||
+            typeof y2 === 'string' ||
+            typeof cRe === 'string' ||
+            typeof cIm === 'string'
+        ) {
+            return this._draw<JuliaTask>({
+                ...this.getTaskBase(),
+                ...this.getDaDbHighPrecision({
+                    x1: x1.toString(),
+                    x2: x2.toString(),
+                    y1: y1.toString(),
+                    y2: y2.toString(),
+                }),
+                x1: x1.toString(),
+                y1: y1.toString(),
+                x2: x2.toString(),
+                y2: y2.toString(),
+                cRe: cRe.toString(),
+                cIm: cIm.toString(),
+                kind: FractalKind.Julia,
+                precision: Precision.High,
+            });
+        }
+
         return this._draw<JuliaTask>({
             ...this.getTaskBase(),
             ...this.getDaDb({ x1, x2, y1, y2 }),
-            ...params,
+            x1,
+            x2,
+            y1,
+            y2,
+            cRe,
+            cIm,
             kind: FractalKind.Julia,
+            precision: Precision.Regular,
         });
     }
 
