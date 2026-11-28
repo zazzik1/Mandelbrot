@@ -1,6 +1,11 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import Mandelbrot from './Mandelbrot';
-import { FractalKind, MandelbrotMessageData, MandelbrotWorkerMessageData } from './types';
+import {
+    FractalKind,
+    MandelbrotMessageData,
+    MandelbrotWorkerMessageData,
+    Precision,
+} from './types';
 import { DEFAULT_PALETTE, DEFAULT_POSITION } from './constants';
 
 class MockWorker {
@@ -86,6 +91,7 @@ describe('Mandelbrot', () => {
                         width: 900,
                         iterations: 120,
                         kind: FractalKind.Mandelbrot,
+                        precision: Precision.Regular,
                     },
                 },
             } satisfies MandelbrotWorkerMessageData);
@@ -125,6 +131,7 @@ describe('Mandelbrot', () => {
                         width: 900,
                         iterations: 120,
                         kind: FractalKind.Julia,
+                        precision: Precision.Regular,
                     },
                 },
             } satisfies MandelbrotWorkerMessageData);
