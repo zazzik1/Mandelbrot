@@ -38,6 +38,9 @@ describe('Decimal', () => {
     test('add: 20.04+0.09 -> 20.13', () => {
         expect(new Decimal('20.04').add('0.09').toString()).toBe('20.13');
     });
+    test('add: 2 + -1 -> 1', () => {
+        expect(new Decimal('2').add('-1').toString()).toBe('1');
+    });
     test('isGreaterThan', () => {
         expect(new Decimal('30.123').isGreaterThan(2)).toBe(true);
         expect(new Decimal('2.01').isGreaterThan(2)).toBe(true);
@@ -54,6 +57,9 @@ describe('Decimal', () => {
     test('multiply: 2.000123 * 30.8 -> 61.6037884', () => {
         expect(new Decimal('2.000123').multiply('30.8').toString()).toBe('61.6037884');
     });
+    test('multiply: 2 * -1 -> -2', () => {
+        expect(new Decimal('2').multiply('-1').toString()).toBe('-2');
+    });
     test('divide: 2 / 3 -> 0.66666666', () => {
         expect(new Decimal(2).divide(3).toString()).toBe('0.666');
     });
@@ -62,5 +68,8 @@ describe('Decimal', () => {
     });
     test('divide: 2.000123 / 30.8 -> 61.6037884', () => {
         expect(new Decimal('2.000123').divide('30.8').toString()).toBe('0.064939058');
+    });
+    test('divide: 2 / -1 -> -2', () => {
+        expect(new Decimal('2').divide('-1').toString()).toBe('-2');
     });
 });

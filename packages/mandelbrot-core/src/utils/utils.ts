@@ -35,13 +35,14 @@ export function isInSet(a: number, b: number, iterations: number): number {
 export function isInSetHighPrecision(a: Decimal, b: Decimal, iterations: number): number {
     let aa = new Decimal(0),
         bb = new Decimal(0);
+    const precision = Decimal.getPrecisionSuggestion(a, b);
     for (let i = 1; i <= iterations; i++) {
-        const aa2 = aa.multiply(aa);
-        const bb2 = bb.multiply(bb);
+        const aa2 = aa.multiply(aa, precision);
+        const bb2 = bb.multiply(bb, precision);
 
         if (aa2.add(bb2).isGreaterThan(4)) return i; // (sqrt > 2) diverges
         const at = aa2.substract(bb2).add(a);
-        bb = new Decimal(2).multiply(aa).multiply(bb).add(b);
+        bb = new Decimal(2).multiply(aa, precision).multiply(bb, precision).add(b);
         aa = at;
     }
     return 0;
@@ -92,13 +93,14 @@ export function isInSetJuliaHighPrecision(
 ): number {
     let aa = a,
         bb = b;
+    const precision = Decimal.getPrecisionSuggestion(a, b);
     for (let i = 1; i <= iterations; i++) {
-        const aa2 = aa.multiply(aa);
-        const bb2 = bb.multiply(bb);
+        const aa2 = aa.multiply(aa, precision);
+        const bb2 = bb.multiply(bb, precision);
 
         if (aa2.add(bb2).isGreaterThan(4)) return i; // (sqrt > 2) diverges
         const at = aa2.substract(bb2).add(cRe);
-        bb = new Decimal(2).multiply(aa).multiply(bb).add(cIm);
+        bb = new Decimal(2).multiply(aa, precision).multiply(bb, precision).add(cIm);
         aa = at;
     }
     return 0;

@@ -66,28 +66,111 @@ export class Decimal {
         if (num instanceof Decimal) return num;
         return new Decimal(num);
     }
+
     protected _add(num: Decimal): Decimal {
-        const [a, b] = toTheSameFormat(this.value, num.value);
+        const negativeA = this.value.startsWith('-');
+        const negativeB = num.value.startsWith('-');
+
+        const a = negativeA ? this.value.slice(1) : this.value;
+        const b = negativeB ? num.value.slice(1) : num.value;
+
+        const [x, y] = toTheSameFormat(a, b);
+
         let result = '';
         let carry = 0;
-        for (let i = b.length - 1; i >= 0; i--) {
-            if (b[i] === '.') {
+
+        // Same signs: addition
+        if (negativeA === negativeB) {
+            for (let i = y.length - 1; i >= 0; i--) {
+                if (y[i] === '.') {
+                    result = `.${result}`;
+                    continue;
+                }
+
+                const sum = Number(x[i]) + Number(y[i]) + carry;
+
+                carry = Math.floor(sum / 10);
+                result = `${sum % 10}${result}`;
+            }
+
+            if (carry) {
+                result = `${carry}${result}`;
+            }
+
+            return new Decimal(negativeA ? `-${result}` : result);
+        }
+
+        // Different signs: subtraction
+        let larger = x;
+        let smaller = y;
+        let negative = negativeA;
+
+        const compare = (first: string, second: string): number => {
+            const firstDigits = first.replace('.', '');
+            const secondDigits = second.replace('.', '');
+
+            if (firstDigits.length !== secondDigits.length) {
+                return firstDigits.length > secondDigits.length ? 1 : -1;
+            }
+
+            return firstDigits === secondDigits ? 0 : firstDigits > secondDigits ? 1 : -1;
+        };
+
+        const comparison = compare(x, y);
+
+        if (comparison === 0) {
+            return new Decimal('0');
+        }
+
+        if (comparison < 0) {
+            larger = y;
+            smaller = x;
+            negative = negativeB;
+        }
+
+        const [first, second] = toTheSameFormat(larger, smaller);
+
+        result = '';
+        let borrow = 0;
+
+        for (let i = second.length - 1; i >= 0; i--) {
+            if (second[i] === '.') {
                 result = `.${result}`;
                 continue;
             }
-            const res = Number(a[i]) + Number(b[i]) + carry;
-            carry = Math.floor(res / 10);
-            result = `${(res % 10).toString()}${result}`;
+
+            let difference = Number(first[i]) - Number(second[i]) - borrow;
+
+            borrow = 0;
+
+            if (difference < 0) {
+                difference += 10;
+                borrow = 1;
+            }
+
+            result = `${difference}${result}`;
         }
-        return new Decimal(result);
+
+        while (result.length > 1 && result[0] === '0' && result[1] !== '.') {
+            result = result.slice(1);
+        }
+
+        return new Decimal(negative ? `-${result}` : result);
     }
-    protected _multiply(num: Decimal): Decimal {
-        const [a, b] = toTheSameFormat(this.value, num.value);
 
-        const decimalPlaces = (a.split('.')[1]?.length ?? 0) + (b.split('.')[1]?.length ?? 0);
+    protected _multiply(num: Decimal, precision?: number): Decimal {
+        const negative = this.value.startsWith('-') !== num.value.startsWith('-');
 
-        const x = a.replace('.', '');
-        const y = b.replace('.', '');
+        const a = this.value.startsWith('-') ? this.value.slice(1) : this.value;
+        const b = num.value.startsWith('-') ? num.value.slice(1) : num.value;
+
+        const [formattedA, formattedB] = toTheSameFormat(a, b);
+
+        const decimalPlaces =
+            (formattedA.split('.')[1]?.length ?? 0) + (formattedB.split('.')[1]?.length ?? 0);
+
+        const x = formattedA.replace('.', '');
+        const y = formattedB.replace('.', '');
 
         const result = Array(x.length + y.length).fill(0);
 
@@ -111,14 +194,46 @@ export class Decimal {
 
             const position = value.length - decimalPlaces;
             value = `${value.slice(0, position)}.${value.slice(position)}`;
+        }
 
-            while (value.endsWith('0')) {
-                value = value.slice(0, -1);
-            }
+        if (precision !== undefined) {
+            const [integerPart, fractionalPart = ''] = value.split('.');
 
-            if (value.endsWith('.')) {
-                value = value.slice(0, -1);
+            if (fractionalPart.length > precision) {
+                const kept = fractionalPart.slice(0, precision);
+                const nextDigit = Number(fractionalPart[precision]);
+
+                const digits = (integerPart + kept).split('').map(Number);
+
+                if (nextDigit >= 5) {
+                    for (let i = digits.length - 1; i >= 0; i--) {
+                        digits[i]++;
+
+                        if (digits[i] < 10) break;
+
+                        digits[i] = 0;
+
+                        if (i === 0) digits.unshift(0);
+                    }
+                }
+
+                const rounded = digits.join('');
+
+                if (precision === 0) {
+                    value = rounded;
+                } else {
+                    const padded = rounded.padStart(precision + 1, '0');
+                    value = `${padded.slice(0, -precision)}.${padded.slice(-precision)}`;
+                }
             }
+        }
+
+        if (value.includes('.')) {
+            value = value.replace(/0+$/, '').replace(/\.$/, '');
+        }
+
+        if (negative && value !== '0') {
+            value = `-${value}`;
         }
 
         return new Decimal(value);
@@ -228,13 +343,14 @@ export class Decimal {
         return new Decimal(negative && formatted !== '0' ? `-${formatted}` : formatted);
     }
 
+    // TODO: optimize instead of using add(multiply(-1))
     protected _substract(num: Decimal): Decimal {
         return this.add(num._multiply(new Decimal(-1)));
     }
 
-    protected getDivisionPrecision(num: Decimal): number {
-        const decimalPlacesA = this.value.split('.')[1]?.length ?? 0;
-        const decimalPlacesB = num.value.split('.')[1]?.length ?? 0;
+    public static getPrecisionSuggestion(a: Decimal, b: Decimal): number {
+        const decimalPlacesA = a.value.split('.')[1]?.length ?? 0;
+        const decimalPlacesB = b.value.split('.')[1]?.length ?? 0;
 
         return Math.max(decimalPlacesA, decimalPlacesB) + 3;
     }
@@ -242,12 +358,16 @@ export class Decimal {
     public add(num: Numeric): Decimal {
         return this._add(this.normalize(num));
     }
-    public multiply(num: Numeric): Decimal {
-        return this._multiply(this.normalize(num));
+    public multiply(num: Numeric, precision?: number): Decimal {
+        const decimalNum = this.normalize(num);
+        return this._multiply(
+            decimalNum,
+            precision ?? Decimal.getPrecisionSuggestion(decimalNum, this),
+        );
     }
     public divide(num: Numeric): Decimal {
         const decimalNum = this.normalize(num);
-        const precision = this.getDivisionPrecision(decimalNum);
+        const precision = Decimal.getPrecisionSuggestion(decimalNum, this);
         return this._divide(decimalNum, precision);
     }
     public substract(num: Numeric): Decimal {

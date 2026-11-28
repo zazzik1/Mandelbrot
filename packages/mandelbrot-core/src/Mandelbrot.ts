@@ -111,6 +111,7 @@ export default class Mandelbrot {
         };
     }
 
+    // TODO: figure out why the fractal seems translated to the top left corner
     protected getDaDbHighPrecision({
         x1,
         x2,

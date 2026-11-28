@@ -8,6 +8,7 @@ import {
     ZOOM_MULTIPLIER,
 } from '@zazzik/mandelbrot-core';
 
+// TODO: extend this interface to accept strings
 export type Position = {
     x1: number;
     x2: number;
@@ -84,6 +85,7 @@ const Mandelbrot = forwardRef<MandelbrotRef, Props>(
                 const x1 = canvasX * lenX * zoom + position.x1 - lenX / 2;
                 const y1 = canvasY * lenY * zoom + position.y1 - lenY / 2;
 
+                // TODO: add logic that switches number -> string and string -> number when out of JS floating point precision / or if precision is sufficient again
                 onPositionChange({
                     x1,
                     y1,
@@ -168,9 +170,12 @@ const Mandelbrot = forwardRef<MandelbrotRef, Props>(
                         if (err instanceof DrawAbortedError) return;
                     });
                 } else {
-                    mandelbrot.draw(x1, y1, x2, y2).catch((err) => {
-                        if (err instanceof DrawAbortedError) return;
-                    });
+                    // TODO: remove toString()s
+                    mandelbrot
+                        .draw(x1.toString(), y1.toString(), x2.toString(), y2.toString())
+                        .catch((err) => {
+                            if (err instanceof DrawAbortedError) return;
+                        });
                 }
             }
         }, [
